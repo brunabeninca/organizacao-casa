@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depois da organização — kanban da casa</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --surface:#fffdf9; --col:#ece7df; --ink:#2b2622; --muted:#7a7068;
+    --line:#ddd5ca; --accent:#5b7c6a; --accent-ink:#fff; --danger:#b4523f;
+    --shadow:0 1px 2px rgba(43,38,34,.08),0 4px 12px rgba(43,38,34,.05);
+    --radius:12px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1a1816; --surface:#262320; --col:#211f1c; --ink:#efe9e1; --muted:#a39a90;
+      --line:#38332e; --accent:#8fb59f; --accent-ink:#14201a; --danger:#e08a77;
+      --shadow:0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh; display:flex; flex-direction:column;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  header{padding:22px 24px 10px; display:flex; flex-wrap:wrap; gap:14px 24px; align-items:flex-end; justify-content:space-between}
+  h1{margin:0; font-size:22px; font-weight:650; letter-spacing:-.01em}
+  .sub{margin:2px 0 0; color:var(--muted); font-size:14px}
+  .tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .btn{
+    border:1px solid var(--line); background:var(--surface); border-radius:9px;
+    padding:8px 13px; cursor:pointer; transition:background .15s,border-color .15s;
+  }
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600}
+  .btn.danger{color:var(--danger)}
+  .btn:focus-visible,.chip:focus-visible,.icon-btn:focus-visible,.card:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .search{
+    border:1px solid var(--line); background:var(--surface); border-radius:9px;
+    padding:8px 12px; width:200px;
+  }
+  .filters{padding:6px 24px 14px; display:flex; flex-wrap:wrap; gap:7px; align-items:center}
+  .filters .label{color:var(--muted); font-size:13px; margin-right:2px}
+  .chip{
+    border:1px solid var(--line); background:var(--surface); border-radius:999px;
+    padding:4px 11px; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+  .dot{width:8px; height:8px; border-radius:50%; flex:none}
+
+  .board{
+    flex:1; display:grid; grid-template-columns:repeat(4,minmax(250px,1fr));
+    gap:14px; padding:0 24px 28px; overflow-x:auto; align-items:start;
+  }
+  .column{background:var(--col); border-radius:var(--radius); padding:12px; min-height:140px; border:2px solid transparent}
+  .column.over{border-color:var(--accent)}
+  .col-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:2px 4px 2px}
+  .col-head h2{margin:0; font-size:15px; font-weight:650}
+  .count{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
+  .hint{margin:0 4px 10px; color:var(--muted); font-size:12.5px}
+  .list{display:flex; flex-direction:column; gap:9px; min-height:40px}
+  .empty{color:var(--muted); font-size:13px; text-align:center; padding:14px 6px; border:1px dashed var(--line); border-radius:10px}
+  .add-inline{
+    width:100%; margin-top:9px; background:transparent; border:1px dashed var(--line);
+    border-radius:10px; padding:7px; color:var(--muted); cursor:pointer;
+  }
+  .add-inline:hover{color:var(--ink); border-color:var(--muted)}
+
+  .card{
+    background:var(--surface); border-radius:10px; padding:11px 12px 10px;
+    box-shadow:var(--shadow); cursor:grab; border:1px solid transparent; position:relative;
+  }
+  .card:hover{border-color:var(--line)}
+  .card.dragging{opacity:.45}
+  .card.done .title{text-decoration:line-through; color:var(--muted)}
+  .card-top{display:flex; gap:9px; align-items:flex-start}
+  .check{margin-top:3px; width:17px; height:17px; accent-color:var(--accent); flex:none; cursor:pointer}
+  .title{font-weight:560; word-break:break-word; flex:1}
+  .meta{margin-top:7px; display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+  .tag{font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:5px}
+  .after{margin-top:7px; font-size:13px; color:var(--muted); padding-left:9px; border-left:2px solid var(--line)}
+  .after b{color:var(--ink); font-weight:560}
+  .notes{margin-top:6px; font-size:13px; color:var(--muted); white-space:pre-wrap; word-break:break-word}
+  .actions{display:flex; justify-content:space-between; align-items:center; margin-top:8px}
+  .icon-btn{
+    border:1px solid var(--line); background:transparent; border-radius:7px;
+    width:30px; height:28px; cursor:pointer; color:var(--muted); line-height:1;
+  }
+  .icon-btn:hover{color:var(--ink); border-color:var(--muted)}
+  .icon-btn[disabled]{opacity:.3; cursor:default}
+  .edit-link{background:none; border:0; color:var(--muted); font-size:13px; cursor:pointer; text-decoration:underline; padding:4px}
+  .edit-link:hover{color:var(--ink)}
+
+  dialog{
+    border:0; border-radius:14px; padding:0; width:min(480px,92vw);
+    background:var(--surface); color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.3);
+  }
+  dialog::backdrop{background:rgba(20,16,12,.45)}
+  form.modal{padding:20px; display:flex; flex-direction:column; gap:13px}
+  form.modal h3{margin:0; font-size:18px}
+  label{display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted)}
+  label input,label select,label textarea{
+    border:1px solid var(--line); background:var(--bg); border-radius:8px; padding:8px 10px; color:var(--ink); font-size:15px;
+  }
+  label textarea{min-height:76px; resize:vertical}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .modal-actions{display:flex; gap:8px; justify-content:flex-end; margin-top:4px}
+  .modal-actions .spacer{flex:1}
+
+  footer{padding:0 24px 22px; color:var(--muted); font-size:12.5px}
+
+  @media (max-width:1100px){ .board{grid-template-columns:repeat(4,280px)} }
+  @media (max-width:560px){
+    header,.filters{padding-left:16px; padding-right:16px}
+    .board{padding:0 16px 24px}
+    .search{width:100%}
+    .row2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Depois da organização</h1>
+    <p class="sub">O que fazer quando a casa estiver arrumada — e o que pode esperar, sem ser esquecido.</p>
+  </div>
+  <div class="tools">
+    <input id="search" class="search" type="search" placeholder="Buscar..." aria-label="Buscar tarefas">
+    <button class="btn primary" id="btn-new">+ Nova tarefa</button>
+    <button class="btn" id="btn-export" title="Baixar uma cópia de segurança">Exportar</button>
+    <button class="btn" id="btn-import" title="Carregar uma cópia de segurança">Importar</button>
+    <input type="file" id="file-import" accept="application/json,.json" hidden>
+  </div>
+</header>
+
+<div class="filters" id="filters" aria-label="Filtrar por cômodo"></div>
+
+<main class="board" id="board"></main>
+
+<footer>
+  As tarefas ficam salvas neste navegador, neste aparelho. Use <b>Exportar</b> de vez em quando para guardar uma cópia.
+</footer>
+
+<dialog id="dlg">
+  <form class="modal" id="form" method="dialog">
+    <h3 id="dlg-title">Nova tarefa</h3>
+    <label>O que fazer
+      <input id="f-title" required maxlength="140" placeholder="Ex.: trocar a cortina da sala">
+    </label>
+    <div class="row2">
+      <label>Cômodo
+        <input id="f-room" list="rooms" maxlength="40" placeholder="Ex.: Cozinha">
+        <datalist id="rooms"></datalist>
+      </label>
+      <label>Coluna
+        <select id="f-col"></select>
+      </label>
+    </div>
+    <label>Só depois de... (o que precisa acontecer antes)
+      <input id="f-after" maxlength="140" placeholder="Ex.: terminar de esvaziar o armário">
+    </label>
+    <label>Observações
+      <textarea id="f-notes" maxlength="1000" placeholder="Medidas, links, onde comprar..."></textarea>
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="btn danger" id="f-delete" hidden>Excluir</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="f-cancel">Cancelar</button>
+      <button type="submit" class="btn primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+
+  // ---- Configuração: edite aqui para mudar as colunas ----
+  var COLS = [
+    {id:'anotado',          title:'Anotado',              hint:'Ideias soltas, ainda sem destino'},
+    {id:'depois-organizar', title:'Depois de organizar',  hint:'Só faz sentido quando a bagunça acabar'},
+    {id:'depois',           title:'Deixar pra depois',    hint:'Sem pressa, mas não pode esquecer'},
+    {id:'feito',            title:'Feito',                hint:'Missão cumprida'}
+  ];
+  var DEFAULT_ROOMS = ['Cozinha','Sala','Quarto','Banheiro','Escritório','Lavanderia','Varanda','Geral'];
+  var KEY = 'organizacao-casa-v1';
+
+  // ---- Estado ----
+  var state = load();
+  var filterRoom = '';
+  var query = '';
+  var editingId = null;
+  var dragId = null;
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){ var s = JSON.parse(raw); if(s && Array.isArray(s.cards)) return s; }
+    }catch(e){}
+    return {cards:[]};
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){
+      alert('Não consegui salvar neste navegador. Use Exportar para guardar uma cópia.');
+    }
+  }
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+  function colIndex(id){ for(var i=0;i<COLS.length;i++) if(COLS[i].id===id) return i; return 0; }
+  function byId(id){ for(var i=0;i<state.cards.length;i++) if(state.cards[i].id===id) return state.cards[i]; return null; }
+
+  function hue(str){
+    var h=0; for(var i=0;i<str.length;i++) h=(h*31+str.charCodeAt(i))%360; return h;
+  }
+  function roomColor(r){ return 'hsl('+hue(r.toLowerCase())+',45%,52%)'; }
+
+  function el(tag, cls, text){
+    var n=document.createElement(tag);
+    if(cls) n.className=cls;
+    if(text!=null) n.textContent=text;
+    return n;
+  }
+
+  // ---- Render ----
+  function allRooms(){
+    var set={}, out=[];
+    state.cards.forEach(function(c){ if(c.room) set[c.room]=1; });
+    Object.keys(set).forEach(function(r){ out.push(r); });
+    return out.sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+  }
+
+  function renderFilters(){
+    var box=document.getElementById('filters');
+    box.textContent='';
+    var rooms=allRooms();
+    if(!rooms.length){ return; }
+    box.appendChild(el('span','label','Cômodo:'));
+    function mk(name,label,color){
+      var b=el('button','chip');
+      b.type='button';
+      b.setAttribute('aria-pressed', filterRoom===name ? 'true':'false');
+      if(color){ var d=el('span','dot'); d.style.background=color; b.appendChild(d); }
+      b.appendChild(document.createTextNode(label));
+      b.addEventListener('click',function(){ filterRoom=name; render(); });
+      box.appendChild(b);
+    }
+    mk('','Todos');
+    rooms.forEach(function(r){ mk(r,r,roomColor(r)); });
+  }
+
+  function visible(c){
+    if(filterRoom && c.room!==filterRoom) return false;
+    if(query){
+      var hay=(c.title+' '+(c.room||'')+' '+(c.after||'')+' '+(c.notes||'')).toLowerCase();
+      if(hay.indexOf(query)===-1) return false;
+    }
+    return true;
+  }
+
+  function renderCard(c){
+    var idx=colIndex(c.col);
+    var card=el('article','card'+(c.col==='feito'?' done':''));
+    card.draggable=true;
+    card.dataset.id=c.id;
+    card.tabIndex=0;
+
+    var top=el('div','card-top');
+    var chk=el('input','check'); chk.type='checkbox'; chk.checked=(c.col==='feito');
+    chk.setAttribute('aria-label','Marcar como feito');
+    chk.addEventListener('change',function(){ moveTo(c.id, chk.checked ? 'feito' : 'depois-organizar'); });
+    top.appendChild(chk);
+    top.appendChild(el('div','title',c.title));
+    card.appendChild(top);
+
+    if(c.room){
+      var meta=el('div','meta');
+      var tag=el('span','tag');
+      var d=el('span','dot'); d.style.background=roomColor(c.room);
+      tag.appendChild(d); tag.appendChild(document.createTextNode(c.room));
+      meta.appendChild(tag); card.appendChild(meta);
+    }
+    if(c.after){
+      var a=el('div','after'); a.appendChild(document.createTextNode('Só depois de '));
+      a.appendChild(el('b',null,c.after)); card.appendChild(a);
+    }
+    if(c.notes){ card.appendChild(el('div','notes',c.notes)); }
+
+    var act=el('div','actions');
+    var left=el('button','icon-btn','‹'); left.type='button'; left.title='Mover para a coluna anterior';
+    left.setAttribute('aria-label','Mover para a coluna anterior'); left.disabled=(idx===0);
+    left.addEventListener('click',function(){ moveTo(c.id, COLS[idx-1].id); });
+    var edit=el('button','edit-link','Editar'); edit.type='button';
+    edit.addEventListener('click',function(){ openDialog(c.id); });
+    var right=el('button','icon-btn','›'); right.type='button'; right.title='Mover para a próxima coluna';
+    right.setAttribute('aria-label','Mover para a próxima coluna'); right.disabled=(idx===COLS.length-1);
+    right.addEventListener('click',function(){ moveTo(c.id, COLS[idx+1].id); });
+    act.appendChild(left); act.appendChild(edit); act.appendChild(right);
+    card.appendChild(act);
+
+    card.addEventListener('dragstart',function(e){
+      dragId=c.id; card.classList.add('dragging');
+      e.dataTransfer.effectAllowed='move';
+      try{ e.dataTransfer.setData('text/plain',c.id); }catch(_){}
+    });
+    card.addEventListener('dragend',function(){
+      dragId=null; card.classList.remove('dragging');
+      document.querySelectorAll('.column.over').forEach(function(n){ n.classList.remove('over'); });
+    });
+    card.addEventListener('dblclick',function(e){
+      if(e.target.closest('button,input')) return;
+      openDialog(c.id);
+    });
+    return card;
+  }
+
+  function renderBoard(){
+    var board=document.getElementById('board');
+    board.textContent='';
+    COLS.forEach(function(col){
+      var all=state.cards.filter(function(c){ return c.col===col.id; });
+      var shown=all.filter(visible);
+
+      var sec=el('section','column'); sec.dataset.col=col.id;
+      var head=el('div','col-head');
+      head.appendChild(el('h2',null,col.title));
+      head.appendChild(el('span','count', shown.length===all.length ? String(all.length) : shown.length+' de '+all.length));
+      sec.appendChild(head);
+      sec.appendChild(el('p','hint',col.hint));
+
+      var list=el('div','list');
+      if(!shown.length){
+        list.appendChild(el('div','empty', all.length ? 'Nada com esse filtro' : 'Nada por aqui'));
+      }
+      shown.forEach(function(c){ list.appendChild(renderCard(c)); });
+      sec.appendChild(list);
+
+      var add=el('button','add-inline','+ Adicionar'); add.type='button';
+      add.addEventListener('click',function(){ openDialog(null,col.id); });
+      sec.appendChild(add);
+
+      sec.addEventListener('dragover',function(e){
+        if(!dragId) return;
+        e.preventDefault(); e.dataTransfer.dropEffect='move';
+        sec.classList.add('over');
+      });
+      sec.addEventListener('dragleave',function(e){
+        if(!sec.contains(e.relatedTarget)) sec.classList.remove('over');
+      });
+      sec.addEventListener('drop',function(e){
+        e.preventDefault(); sec.classList.remove('over');
+        if(!dragId) return;
+        var beforeId=afterElementId(list, e.clientY);
+        place(dragId, col.id, beforeId);
+      });
+      board.appendChild(sec);
+    });
+  }
+
+  // Descobre diante de qual cartão o item arrastado deve entrar.
+  function afterElementId(list, y){
+    var cards=[].slice.call(list.querySelectorAll('.card:not(.dragging)'));
+    for(var i=0;i<cards.length;i++){
+      var box=cards[i].getBoundingClientRect();
+      if(y < box.top + box.height/2) return cards[i].dataset.id;
+    }
+    return null;
+  }
+
+  function place(id, colId, beforeId){
+    var c=byId(id); if(!c) return;
+    state.cards.splice(state.cards.indexOf(c),1);
+    c.col=colId;
+    var at=-1;
+    if(beforeId){ var b=byId(beforeId); if(b) at=state.cards.indexOf(b); }
+    if(at<0){
+      // fim da coluna: logo depois do último cartão dela
+      var last=-1;
+      state.cards.forEach(function(x,i){ if(x.col===colId) last=i; });
+      at = last+1;
+    }
+    state.cards.splice(at,0,c);
+    save(); render();
+  }
+  function moveTo(id, colId){
+    var c=byId(id); if(!c || c.col===colId) { render(); return; }
+    place(id, colId, null);
+  }
+
+  function render(){ renderFilters(); renderBoard(); refreshRoomList(); }
+
+  function refreshRoomList(){
+    var dl=document.getElementById('rooms'); dl.textContent='';
+    var seen={};
+    DEFAULT_ROOMS.concat(allRooms()).forEach(function(r){
+      if(seen[r.toLowerCase()]) return; seen[r.toLowerCase()]=1;
+      var o=document.createElement('option'); o.value=r; dl.appendChild(o);
+    });
+  }
+
+  // ---- Diálogo ----
+  var dlg=document.getElementById('dlg');
+  var fTitle=document.getElementById('f-title'), fRoom=document.getElementById('f-room'),
+      fCol=document.getElementById('f-col'), fAfter=document.getElementById('f-after'),
+      fNotes=document.getElementById('f-notes'), fDelete=document.getElementById('f-delete');
+
+  COLS.forEach(function(c){
+    var o=document.createElement('option'); o.value=c.id; o.textContent=c.title; fCol.appendChild(o);
+  });
+
+  function openDialog(id, colId){
+    editingId=id;
+    var c=id?byId(id):null;
+    document.getElementById('dlg-title').textContent = c ? 'Editar tarefa' : 'Nova tarefa';
+    fTitle.value = c ? c.title : '';
+    fRoom.value  = c ? (c.room||'') : (filterRoom||'');
+    fCol.value   = c ? c.col : (colId||'depois-organizar');
+    fAfter.value = c ? (c.after||'') : '';
+    fNotes.value = c ? (c.notes||'') : '';
+    fDelete.hidden = !c;
+    dlg.showModal();
+    fTitle.focus();
+  }
+  function closeDialog(){ dlg.close(); editingId=null; }
+
+  document.getElementById('form').addEventListener('submit',function(e){
+    e.preventDefault();
+    var title=fTitle.value.trim(); if(!title) return;
+    var data={title:title, room:fRoom.value.trim(), col:fCol.value, after:fAfter.value.trim(), notes:fNotes.value.trim()};
+    if(editingId){
+      var c=byId(editingId);
+      if(c){
+        var colChanged=(c.col!==data.col);
+        c.title=data.title; c.room=data.room; c.after=data.after; c.notes=data.notes;
+        if(colChanged){ closeDialog(); place(c.id, data.col, null); return; }
+      }
+    }else{
+      data.id=uid(); data.created=Date.now();
+      var last=-1; state.cards.forEach(function(x,i){ if(x.col===data.col) last=i; });
+      state.cards.splice(last+1,0,data);
+    }
+    save(); closeDialog(); render();
+  });
+  document.getElementById('f-cancel').addEventListener('click',closeDialog);
+  fDelete.addEventListener('click',function(){
+    var c=byId(editingId); if(!c) return;
+    if(confirm('Excluir "'+c.title+'"? Isso não pode ser desfeito.')){
+      state.cards.splice(state.cards.indexOf(c),1);
+      save(); closeDialog(); render();
+    }
+  });
+  dlg.addEventListener('click',function(e){ if(e.target===dlg) closeDialog(); });
+
+  // ---- Barra de ferramentas ----
+  document.getElementById('btn-new').addEventListener('click',function(){ openDialog(null); });
+  document.getElementById('search').addEventListener('input',function(e){
+    query=e.target.value.trim().toLowerCase(); renderBoard();
+  });
+
+  document.getElementById('btn-export').addEventListener('click',function(){
+    var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    var a=document.createElement('a');
+    var d=new Date(), p=function(n){ return String(n).padStart(2,'0'); };
+    a.href=URL.createObjectURL(blob);
+    a.download='organizacao-casa-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+  });
+  var fileInput=document.getElementById('file-import');
+  document.getElementById('btn-import').addEventListener('click',function(){ fileInput.click(); });
+  fileInput.addEventListener('change',function(){
+    var f=fileInput.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var s=JSON.parse(r.result);
+        if(!s || !Array.isArray(s.cards)) throw new Error('formato');
+        var valid=COLS.map(function(c){ return c.id; });
+        s.cards=s.cards.filter(function(c){ return c && typeof c.title==='string'; }).map(function(c){
+          return {
+            id: typeof c.id==='string' ? c.id : uid(),
+            title: String(c.title).slice(0,140),
+            room: String(c.room||'').slice(0,40),
+            after: String(c.after||'').slice(0,140),
+            notes: String(c.notes||'').slice(0,1000),
+            col: valid.indexOf(c.col)>-1 ? c.col : 'anotado',
+            created: c.created||Date.now()
+          };
+        });
+        if(confirm('Importar '+s.cards.length+' tarefas? Isso substitui o que está no quadro agora.')){
+          state={cards:s.cards}; filterRoom=''; save(); render();
+        }
+      }catch(e){ alert('Esse arquivo não parece ser uma exportação deste quadro.'); }
+      fileInput.value='';
+    };
+    r.readAsText(f);
+  });
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='n' && !e.metaKey && !e.ctrlKey && !e.altKey && !dlg.open &&
+       !/input|textarea|select/i.test((document.activeElement||{}).tagName||'')){
+      e.preventDefault(); openDialog(null);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
