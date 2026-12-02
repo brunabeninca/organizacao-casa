@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "items": [
+    { "id": "rack-documentos", "kind": "tarefa", "title": "Organizar documentos do rack", "room": "Sala", "col": "anotado" },
+    { "id": "separar-lixo-eletronico", "kind": "tarefa", "title": "Separar lixo eletrônico", "col": "anotado" },
+    { "id": "roupas-doacao", "kind": "tarefa", "title": "Organizar caixas para destinar as roupas de doação", "col": "anotado" },
+    { "id": "canecas-loucas", "kind": "tarefa", "title": "Separar canecas e louças", "room": "Cozinha", "col": "anotado", "notes": "Destino: Ecoponto Bela Vista\nRua 14 de Julho, 65 – Bela Vista, São Paulo\nSeg a sáb, 6h às 22h. Domingos e feriados, 6h às 18h." },
+
+    { "id": "limpar-banheiros", "kind": "tarefa", "title": "Limpar banheiros", "room": "Banheiro suíte", "col": "anotado" },
+    { "id": "limpar-banheiros-azulejo", "kind": "tarefa", "parent": "limpar-banheiros", "title": "Descobrir como tirar a sujeira persistente do azulejo" },
+    { "id": "limpar-banheiros-pia", "kind": "tarefa", "parent": "limpar-banheiros", "title": "Desentupir a pia" },
+    { "id": "limpar-banheiros-limpa-coisas", "kind": "tarefa", "parent": "limpar-banheiros", "title": "Fazer uma limpa nas coisas" },
+    { "id": "limpar-banheiros-gavetas", "kind": "tarefa", "parent": "limpar-banheiros", "title": "Reorganizar gavetas" },
+    { "id": "limpar-banheiros-box", "kind": "tarefa", "parent": "limpar-banheiros", "title": "Limpar vidros do box" },
+
+    { "id": "tenis", "kind": "tarefa", "title": "Deixar os tênis prontos", "col": "anotado" },
+    { "id": "tenis-limpar", "kind": "tarefa", "parent": "tenis", "title": "Limpar tênis" },
+    { "id": "tenis-cadarcos", "kind": "tarefa", "parent": "tenis", "title": "Colocar cadarços nos tênis" },
+
+    { "id": "sofa-reforma", "kind": "tarefa", "title": "Procurar reforma de sofá", "room": "Sala", "col": "depois", "notes": "Sem data. Pesquisar quando der." },
+
+    { "id": "mesa-pintar", "kind": "tarefa", "title": "Pintar a mesa do escritório", "room": "Escritório Bruna", "col": "depois-organizar" },
+    { "id": "mesa-pesquisar", "kind": "tarefa", "parent": "mesa-pintar", "title": "Descobrir como pintar e o que comprar" },
+    { "id": "mesa-tinta", "kind": "compra", "parent": "mesa-pintar", "title": "Comprar a tinta da mesa" },
+    { "id": "mesa-pintura", "kind": "tarefa", "parent": "mesa-pintar", "title": "Pintar a mesa" },
+
+    { "id": "parede-escritorio", "kind": "tarefa", "title": "Pintar a parede do escritório", "room": "Escritório Bruna", "col": "depois-organizar" },
+
+    { "id": "compra-toca-gata", "kind": "compra", "title": "Toca para a gata" },
+    { "id": "compra-brinquedo-gata", "kind": "compra", "title": "Brinquedo de morder para a gata" },
+    { "id": "compra-varinha-gata", "kind": "compra", "title": "Varinha para a gata" },
+    { "id": "compra-esponja-gata", "kind": "compra", "title": "Esponja para a gata" },
+    { "id": "compra-prateleira-guarda-roupa", "kind": "compra", "title": "Prateleira ajustável para o guarda-roupa", "room": "Quarto" },
+    { "id": "compra-manta-sofa", "kind": "compra", "title": "Manta para o sofá" },
+    { "id": "compra-organizador-faixas", "kind": "compra", "title": "Organizador quadrado para faixas de cabelo" },
+    { "id": "compra-tinta-impressora", "kind": "compra", "title": "Tinta para a impressora", "notes": "Falta descobrir o modelo da impressora: ir olhar." },
+    { "id": "compra-grade-pia", "kind": "compra", "title": "Grade da pia" },
+    { "id": "espera-saquinho-tenis", "kind": "compra", "title": "Saquinho de tênis", "wait": true },
+    { "id": "espera-organizador-toucas", "kind": "compra", "title": "Organizador de toucas", "wait": true },
+    { "id": "espera-cabide-bones", "kind": "compra", "title": "Cabide de bonés", "wait": true },
+    { "id": "espera-organizadores-figurinos", "kind": "compra", "title": "Organizadores de figurinos", "wait": true },
+    { "id": "espera-organizador-moletons", "kind": "compra", "title": "Organizador de moletons", "wait": true },
+    { "id": "espera-pinceis-maquiagem", "kind": "compra", "title": "Pincéis de maquiagem", "wait": true },
+
+    { "id": "descarte-multicusine", "kind": "descarte", "title": "Multicusine Delonghi", "type": "Eletrônico", "place": "" },
+    { "id": "descarte-multicusine-limpar", "kind": "tarefa", "parent": "descarte-multicusine", "title": "Limpar" }
+  ]
+}
